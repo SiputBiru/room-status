@@ -320,8 +320,11 @@ export default function RoomPage() {
 		});
 	}, [revalidator.revalidate]);
 
-	// Warn before the tab is closed or reloaded.
+	// Warn before the tab is closed or reloaded, but only while a session is
+	// running. An idle console should close without a prompt.
 	useEffect(() => {
+		if (!isInterviewActive) return;
+
 		const preventReload = (event: BeforeUnloadEvent) => {
 			event.preventDefault();
 			event.returnValue = "";
@@ -329,7 +332,7 @@ export default function RoomPage() {
 
 		window.addEventListener("beforeunload", preventReload);
 		return () => window.removeEventListener("beforeunload", preventReload);
-	}, []);
+	}, [isInterviewActive]);
 
 	const handleStartInterview = (e: React.MouseEvent<HTMLButtonElement>) => {
 		e.preventDefault();

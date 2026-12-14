@@ -88,4 +88,13 @@ describe("interview countdown wiring", () => {
 		expect(source).toContain("setTimeLeft(computeTimeLeft(startedAt))");
 		expect(source).not.toContain("setTimeLeft((prev) => prev - 1)");
 	});
+
+	it("arms the unload guard only while an interview is active", () => {
+		// Arrange: the guard effect is the only one keyed on isInterviewActive
+		// alone; the ticker also depends on the start anchor.
+		// Act + Assert
+		expect(source).toContain("window.addEventListener(\"beforeunload\"");
+		expect(source).toContain("}, [isInterviewActive]);");
+		expect(source).not.toContain("}, []);");
+	});
 });
