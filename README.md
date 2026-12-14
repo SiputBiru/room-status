@@ -84,6 +84,7 @@ room-status/
       RoomBroker.ts           WebSocket broadcast hub (hibernation API)
     lib/
       data/interviewer.ts     Static interviewer roster (id + name)
+      data/rooms.ts           Room list shared by the register UI and action
       db/
         schema.ts             Drizzle schema
         client.ts             Runtime-selected client (alias #db)
@@ -201,10 +202,12 @@ Each `interviewers` row carries an explicit, server-authoritative `status`:
 - `idle` - available, no active interview.
 - `interviewing` - an interview is running. `interviewee` holds the participant
   name and `interview_started_at` (epoch ms) anchors the countdown.
-- `break` - on break. `interviewee` and `interview_started_at` are null.
+- `break` - on break. `interviewee` and `interview_started_at` are null;
+  `break_started_at` (epoch ms) anchors the break countdown.
 
-The interviewer console derives its dialog and countdown from this status rather
-than from component state, so a page refresh restores the running session.
+The interviewer console derives its dialog and both countdowns from this status
+rather than from component state, so a page refresh restores the running
+interview or the remaining break instead of restarting or cancelling it.
 
 ### Session resume
 
@@ -215,8 +218,9 @@ interviewer goes home (PULANG) or when the row no longer exists (404).
 
 ### Rooms
 
-Rooms are defined in the register page (`register._index.tsx`). The stored value
-is a lowercase slug such as `lpy-4`; the UI upper-cases it for display.
+Rooms are defined in `app/lib/data/rooms.ts`. The register page renders that
+list and the register action validates against it. The stored value is a
+lowercase slug such as `lpy-4`; the UI upper-cases it for display.
 
 ## Database and migrations
 
@@ -245,7 +249,7 @@ pnpm exec drizzle-kit migrate
 Tables:
 
 - `interviewers`: `id`, `name`, `room`, `status`, `interviewee`,
-  `interview_started_at`, `updated_at`.
+  `interview_started_at`, `break_started_at`, `updated_at`.
 - `interviewees`: `id` (autoincrement), `name`. Participant roster used by the
   console.
 - `realtime_channels`: `id` (text primary key) and `revision` (integer, not
@@ -390,6 +394,7 @@ Status frames carry the whole roster (not field-level deltas) plus a monotonic
         "status": "interviewing",
         "interviewee": "Participant",
         "interview_started_at": 1765500000000,
+        "break_started_at": null,
         "updated_at": 1765500000000
       }
     ]
@@ -457,10 +462,15 @@ HTTP API.
 2. They type the participant name and press "MULAI INTERVIEW". The server sets
    `status = 'interviewing'` and `interview_started_at = Date.now()`, and the
    Google Form dialog opens with a prefilled form.
-3. The countdown is computed from `interview_started_at`, so it survives a
-   refresh. When it crosses zero an alert appears.
-4. "ISTIRAHAT DULS" sets `status = 'break'` and shows the break dialog.
-5. "Done" (or the break auto-reset) sets `status = 'idle'`.
+3. The countdown is computed from `interview_started_at` on every tick, so it
+   survives a refresh and stays correct after a throttled or sleeping tab. When
+   it crosses zero an alert appears.
+4. "ISTIRAHAT DULS" sets `status = 'break'` and `break_started_at = Date.now()`,
+   and shows the break dialog. The break countdown is likewise derived from
+   `break_started_at`, so a refresh resumes the remaining break instead of
+   cancelling or restarting it.
+5. "Done" (or the break auto-reset once the anchor is older than the break
+   window) sets `status = 'idle'` and clears both anchors.
 6. "PULANG" deletes the interviewer row, clears the stored session id, and
    redirects home.
 
