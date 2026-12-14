@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { House, Monitor } from "lucide-react";
+import { House, Monitor, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	type ActionFunctionArgs,
@@ -9,6 +9,7 @@ import {
 	data as routeData,
 } from "react-router";
 import {
+	Link,
 	useBlocker,
 	useFetcher,
 	useLoaderData,
@@ -370,6 +371,34 @@ export default function RoomPage() {
 
 		return seconds < 0 ? `-${timeString}` : timeString;
 	};
+
+	// The loader answers 404 when the row is gone (PULANG, or the roster was
+	// cleared). Without this branch the console rendered with an empty name.
+	if (data.interviewer === null) {
+		return (
+			<div className="min-h-[90vh] flex justify-center items-center">
+				<NavLinks
+					className="fixed top-4 left-4 z-20"
+					items={[
+						{ to: "/", label: "Home", icon: House },
+						{ to: "/register", label: "Register", icon: UserRound },
+					]}
+				/>
+				<main className="mx-auto w-[min(90%,28rem)] rounded-[1rem] border bg-white p-6 text-center">
+					<h1 className="mt-2 text-2xl font-semibold text-slate-800">
+						Sesi tidak ditemukan
+					</h1>
+					<p className="mt-3 text-slate-600">
+						Interviewer ini sudah tidak terdaftar. Kemungkinan sudah PULANG
+						atau datanya dihapus panitia.
+					</p>
+					<Button asChild className="mt-6 font-bold">
+						<Link to="/register">Daftar ulang</Link>
+					</Button>
+				</main>
+			</div>
+		);
+	}
 
 	return (
 		<div className="min-h-[90vh] flex justify-center items-center">
