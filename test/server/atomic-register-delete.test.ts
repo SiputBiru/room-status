@@ -102,12 +102,14 @@ function registrationRequest(id: string, name: string, room: string) {
 	});
 }
 
-function callRegister(request: Request) {
+// These cases only submit valid registrations, so the action always resolves to
+// a redirect Response; invalid input returns a form-error object instead.
+function callRegister(request: Request): Promise<Response> {
 	return register({
 		request,
 		params: {},
 		context: {},
-	} as unknown as ActionFunctionArgs);
+	} as unknown as ActionFunctionArgs) as Promise<Response>;
 }
 
 function callDeleteAll() {

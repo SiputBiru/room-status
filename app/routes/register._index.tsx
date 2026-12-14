@@ -5,6 +5,7 @@ import {
 	type ActionFunctionArgs,
 	type MetaFunction,
 	redirect,
+	useActionData,
 	useNavigate,
 } from "react-router";
 import { NavLinks } from "~/components/nav-links";
@@ -20,11 +21,56 @@ import {
 	SelectValue,
 } from "~/components/ui/select";
 import { INTERVIEWERS } from "~/lib/data/interviewer";
+import { ROOMS, type RoomId, isKnownRoom } from "~/lib/data/rooms";
 import { getDb } from "~/lib/db/client";
 import { interviewers } from "~/lib/db/schema";
 import { notifyRoomStatusSafely } from "~/lib/server/notify.server";
 import { registerInterviewer } from "~/lib/server/util.server";
 import { getStoredInterviewerId } from "~/lib/utils";
+
+const INTERVIEWER_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+const MAX_NAME_CHARS = 100;
+const INVALID_REGISTRATION =
+	"Data pendaftaran tidak valid. Pilih nama dan ruangan kembali.";
+
+interface Registration {
+	id: string;
+	name: string;
+	room: RoomId;
+}
+
+// Validates the submitted selection instead of trusting the client. The roster
+// stays presentation data: ids only have to be well-formed slugs, so the same
+// validation still accepts ids that are not in the committed list.
+export function readRegistration(form: FormData): Registration | null {
+	const raw = form.get("name");
+	if (typeof raw !== "string") return null;
+
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+		return null;
+	}
+
+	const { id, name } = parsed as Record<string, unknown>;
+	if (typeof id !== "string" || !INTERVIEWER_ID_PATTERN.test(id)) return null;
+	if (typeof name !== "string") return null;
+
+	const trimmedName = name.trim();
+	if (trimmedName.length === 0 || trimmedName.length > MAX_NAME_CHARS) {
+		return null;
+	}
+
+	const room = form.get("room");
+	if (!isKnownRoom(room)) return null;
+
+	return { id, name: trimmedName, room };
+}
 
 export const meta: MetaFunction = () => {
 	return [
@@ -35,6 +81,7 @@ export const meta: MetaFunction = () => {
 
 export default function RoomPage() {
 	const navigate = useNavigate();
+	const actionData = useActionData<{ formError?: string }>();
 
 	// Already registered (and not on break/quit)? Go straight back to the room.
 	useEffect(() => {
@@ -95,16 +142,23 @@ export default function RoomPage() {
 							<SelectContent>
 								<SelectGroup>
 									<SelectLabel>Ruangan</SelectLabel>
-									<SelectItem value="lpy-4">LPY - 4</SelectItem>
-									<SelectItem value="lkj-3">LKJ - 3</SelectItem>
-									<SelectItem value="lerp-1">LERP - 1</SelectItem>
-									<SelectItem value="lig-1">LIG - 1</SelectItem>
+									{ROOMS.map((room) => (
+										<SelectItem key={room.id} value={room.id}>
+											{room.label}
+										</SelectItem>
+									))}
 								</SelectGroup>
 							</SelectContent>
 						</Select>
 					</Label>
 
 					<hr className="w-[60%] my-2 mx-auto h-[1px] bg-slate-600" />
+
+					{actionData?.formError !== undefined && (
+						<p role="alert" className="text-sm font-medium text-red-600">
+							{actionData.formError}
+						</p>
+					)}
 
 					<Button type="submit" className="font-bold">
 						SUBMIT
@@ -116,9 +170,17 @@ export default function RoomPage() {
 }
 
 export async function action(args: ActionFunctionArgs) {
-	const db = getDb();
 	const form = await args.request.formData();
-	const { id, name } = JSON.parse(form.get("name") as string);
+	const registration = readRegistration(form);
+
+	// Invalid input is reported in the page, not as a thrown 4xx: a 4xx from a
+	// navigation action renders the error boundary and discards the form.
+	if (registration === null) {
+		return { formError: INVALID_REGISTRATION };
+	}
+
+	const db = getDb();
+	const { id, name, room } = registration;
 
 	// Already registered: keep the existing session and its revision untouched.
 	const interviewer = await db
@@ -130,10 +192,7 @@ export async function action(args: ActionFunctionArgs) {
 
 	// The insert and revision bump commit in one transaction. The redirect is
 	// based on that committed write, so a failed fanout cannot undo registration.
-	const revision = await registerInterviewer(
-		{ id, name, room: form.get("room") as string },
-		db,
-	);
+	const revision = await registerInterviewer({ id, name, room }, db);
 
 	await notifyRoomStatusSafely({
 		route: "register._index:register",

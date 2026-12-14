@@ -56,6 +56,7 @@ import {
 // const TIME = 20 * 60;
 export const TIME: number = 15 * 60; // change to 15 minutes instead of 20
 export const BREAK_TIME = 2 * 60;
+export const MAX_INTERVIEWEE_CHARS = 80;
 
 export interface ConnectionView {
 	label: string;
@@ -767,8 +768,22 @@ export async function action({ request, params }: ActionFunctionArgs) {
 	return { id };
 }
 
+// Not exported: a non-loader/action route export would keep the server-only
+// notify import in the client bundle.
 async function updateInterviewee(id: string, form: FormData) {
-	const interviewee = form.get("interviewee") as string;
+	const raw = form.get("interviewee");
+	const interviewee = typeof raw === "string" ? raw.trim() : "";
+
+	// The client guards this too, but the action is directly reachable.
+	if (interviewee.length === 0) {
+		return { error: "Nama peserta belum diisi." };
+	}
+
+	if (interviewee.length > MAX_INTERVIEWEE_CHARS) {
+		return {
+			error: `Nama peserta maksimal ${MAX_INTERVIEWEE_CHARS} karakter.`,
+		};
+	}
 
 	await commitAndNotify("room.$id:update", () =>
 		startInterview({ id, interviewee }),
