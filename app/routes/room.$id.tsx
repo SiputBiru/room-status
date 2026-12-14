@@ -54,7 +54,7 @@ import {
 
 // const TIME = 20 * 60;
 const TIME: number = 15 * 60; // change to 15 minutes instead of 20
-const BREAK_TIME = 2 * 60;
+export const BREAK_TIME = 2 * 60;
 
 export interface ConnectionView {
 	label: string;
@@ -145,6 +145,19 @@ function computeTimeLeft(startedAt: number | null): number {
 		: TIME - Math.floor((Date.now() - startedAt) / 1000);
 }
 
+// Break time is server-anchored like the interview timer, so a refresh (or a
+// second tab) restores the remaining break instead of restarting or cancelling it.
+export function computeBreakTimeLeft(
+	breakStartedAt: number | null,
+	now: number = Date.now(),
+): number {
+	if (breakStartedAt === null) return 0;
+	const elapsed = Math.floor((now - breakStartedAt) / 1000);
+	// Clamp both ends: an expired break reads 0, and clock skew (a server
+	// anchor slightly in the future) never shows more than a full break.
+	return Math.min(Math.max(BREAK_TIME - elapsed, 0), BREAK_TIME);
+}
+
 export const meta: MetaFunction = () => {
 	return [
 		{ title: "Interviewer" },
@@ -195,6 +208,7 @@ export default function RoomPage() {
 	// from the interviewer row so a refresh/navigation restores the session.
 	const status = data.interviewer?.status ?? "idle";
 	const startedAt = data.interviewer?.interview_started_at ?? null;
+	const breakStartedAt = data.interviewer?.break_started_at ?? null;
 	const isBreak = status === "break";
 	const isInterviewActive = status === "interviewing";
 	const isFinished = status === "idle";
@@ -205,7 +219,9 @@ export default function RoomPage() {
 			: null;
 
 	const [timeLeft, setTimeLeft] = useState(() => computeTimeLeft(startedAt));
-	const [breakTime, setBreakTime] = useState(0);
+	const [breakTime, setBreakTime] = useState(() =>
+		computeBreakTimeLeft(breakStartedAt),
+	);
 	const [iframeURL, setIframeURL] = useState<string | null>(null);
 	const [interviewee, setInterviewee] = useState(
 		() => data.interviewer?.interviewee ?? "",
@@ -218,19 +234,22 @@ export default function RoomPage() {
 		if (embedURL) setIframeURL(embedURL);
 	}, [embedURL]);
 
-	// Tick the break countdown while break time remains.
+	// Tick the break countdown from its server anchor while break time remains.
 	useEffect(() => {
 		if (!isBreak) return;
-		return startTicker(() => setBreakTime((prev) => Math.max(prev - 1, 0)));
-	}, [isBreak]);
+		return startTicker(() =>
+			setBreakTime(computeBreakTimeLeft(breakStartedAt)),
+		);
+	}, [isBreak, breakStartedAt]);
 
 	useEffect(() => {
-		if (!isBreak || breakTime > 0 || fetcher.state !== "idle") return;
+		if (!isBreak || breakStartedAt === null) return;
+		if (breakTime > 0 || fetcher.state !== "idle") return;
 
 		const formData = new FormData();
 		formData.append("_action", "reset");
 		fetcher.submit(formData, { method: "post" });
-	}, [isBreak, breakTime, fetcher.state, fetcher.submit]);
+	}, [isBreak, breakStartedAt, breakTime, fetcher.state, fetcher.submit]);
 
 	// Persist the active session so `/` and `/register` can redirect back here,
 	// and clear it when the interviewer row is gone (e.g. PULANG / 404).
@@ -317,8 +336,6 @@ export default function RoomPage() {
 			return;
 		}
 
-		if (breakTime === 0) return;
-
 		const formData = new FormData();
 		formData.append("_action", "break");
 		fetcher.submit(formData, { method: "post" });
@@ -332,7 +349,6 @@ export default function RoomPage() {
 
 	const handleCloseDialog = () => {
 		setInterviewee("");
-		setBreakTime(BREAK_TIME);
 		const formData = new FormData();
 		formData.append("_action", "reset");
 		fetcher.submit(formData, { method: "post" });
@@ -440,7 +456,7 @@ export default function RoomPage() {
 							variant="default"
 							className="font-bold"
 							type="button"
-							disabled={isInterviewActive || breakTime === 0}
+							disabled={isInterviewActive}
 						>
 							ISTIRAHAT DULS
 						</Button>

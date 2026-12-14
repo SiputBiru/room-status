@@ -138,6 +138,7 @@ function isInterviewer(value: unknown): value is Interviewer {
 		isStatus(value.status) &&
 		isNullableString(value.interviewee) &&
 		isNullableFiniteNumber(value.interview_started_at) &&
+		isNullableFiniteNumber(value.break_started_at) &&
 		isNullableFiniteNumber(value.updated_at)
 	);
 }

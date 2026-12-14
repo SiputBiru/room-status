@@ -144,6 +144,7 @@ export async function registerInterviewer(
 			status: "idle",
 			interviewee: null,
 			interview_started_at: null,
+			break_started_at: null,
 			updated_at: now,
 		}),
 	]);
@@ -168,6 +169,7 @@ export async function startInterview(
 				status: "interviewing",
 				interviewee: input.interviewee,
 				interview_started_at: now,
+				break_started_at: null,
 				updated_at: now,
 			})
 			.where(eq(interviewers.id, input.id)),
@@ -191,6 +193,7 @@ export async function markInterviewerBreak(
 				status: "break",
 				interviewee: null,
 				interview_started_at: null,
+				break_started_at: now,
 				updated_at: now,
 			})
 			.where(eq(interviewers.id, input.id)),
@@ -210,6 +213,7 @@ export async function resetInterviewer(
 				status: "idle",
 				interviewee: null,
 				interview_started_at: null,
+				break_started_at: null,
 				updated_at: now,
 			})
 			.where(eq(interviewers.id, input.id)),

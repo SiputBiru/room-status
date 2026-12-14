@@ -7,6 +7,7 @@ import migrate0000 from "../../../app/lib/db/drizzle/0000_fluffy_celestials.sql?
 import migrate0001 from "../../../app/lib/db/drizzle/0001_hot_the_liberteens.sql?raw";
 import migrate0002 from "../../../app/lib/db/drizzle/0002_add-interviewees.sql?raw";
 import migrate0003 from "../../../app/lib/db/drizzle/0003_closed_big_bertha.sql?raw";
+import migrate0004 from "../../../app/lib/db/drizzle/0004_many_alex_wilder.sql?raw";
 import {
 	FrameQueue,
 	type RuntimeAdapter,
@@ -14,7 +15,13 @@ import {
 	sleep,
 } from "../shared/runtime";
 
-const MIGRATIONS = [migrate0000, migrate0001, migrate0002, migrate0003];
+const MIGRATIONS = [
+	migrate0000,
+	migrate0001,
+	migrate0002,
+	migrate0003,
+	migrate0004,
+];
 const DEFAULT_CHANNEL_ID = "0";
 const BROKER_URL = "https://broker.test/api/room/0/ws";
 const CLOSE_SETTLE_MS = 10;

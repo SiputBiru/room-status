@@ -161,6 +161,7 @@ describe("atomic registration on SQLite", () => {
 				status: "idle",
 				interviewee: null,
 				interview_started_at: null,
+				break_started_at: null,
 				updated_at: expect.any(Number),
 			},
 		]);

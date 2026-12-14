@@ -13,6 +13,9 @@ export const interviewers = sqliteTable("interviewers", {
 	interviewee: text("interviewee"),
 	// When the current interview started (epoch ms); drives the countdown.
 	interview_started_at: integer("interview_started_at"),
+	// When the current break started (epoch ms); drives the break countdown.
+	// Null unless `status === "break"`.
+	break_started_at: integer("break_started_at"),
 	updated_at: integer("updated_at"),
 });
 

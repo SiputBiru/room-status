@@ -134,6 +134,7 @@ describe("atomic interviewer actions with best-effort notification", () => {
 			status: "interviewing",
 			interviewee: "Participant",
 			interview_started_at: expect.any(Number),
+			break_started_at: null,
 		});
 		expect(
 			after.interviewersByRoom[ROOM]?.[0]?.interview_started_at,
@@ -173,6 +174,7 @@ describe("atomic interviewer actions with best-effort notification", () => {
 					status: "interviewing",
 					interviewee: "Participant",
 					interview_started_at: expect.any(Number),
+					break_started_at: null,
 				});
 				expect(row?.interview_started_at).not.toBeNull();
 			},
@@ -186,6 +188,7 @@ describe("atomic interviewer actions with best-effort notification", () => {
 					status: "break",
 					interviewee: null,
 					interview_started_at: null,
+					break_started_at: expect.any(Number),
 				});
 			},
 		},
@@ -198,6 +201,7 @@ describe("atomic interviewer actions with best-effort notification", () => {
 					status: "idle",
 					interviewee: null,
 					interview_started_at: null,
+					break_started_at: null,
 				});
 			},
 		},

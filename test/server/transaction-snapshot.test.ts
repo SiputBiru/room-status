@@ -90,6 +90,7 @@ describe("atomic interviewer mutations", () => {
 				status: "idle",
 				interviewee: null,
 				interview_started_at: null,
+				break_started_at: null,
 				updated_at: FIXED_TIME,
 			},
 		]);
@@ -124,6 +125,7 @@ describe("atomic interviewer mutations", () => {
 			status: "break",
 			interviewee: null,
 			interview_started_at: null,
+			break_started_at: 3,
 			updated_at: 3,
 		});
 
@@ -134,6 +136,7 @@ describe("atomic interviewer mutations", () => {
 			status: "idle",
 			interviewee: null,
 			interview_started_at: null,
+			break_started_at: null,
 			updated_at: 4,
 		});
 
@@ -252,6 +255,7 @@ describe("revisioned snapshot", () => {
 				status: "idle" as const,
 				interviewee: null,
 				interview_started_at: null,
+				break_started_at: null,
 				updated_at: null,
 			},
 		];

@@ -34,6 +34,7 @@ const INTERVIEWER: Interviewer = {
 	status: "idle",
 	interviewee: null,
 	interview_started_at: null,
+	break_started_at: null,
 	updated_at: 1,
 };
 
