@@ -17,6 +17,7 @@ import {
 } from "react-router";
 import Dino from "~/components/features/dino";
 import { NavLinks } from "~/components/nav-links";
+import { Alert } from "~/components/ui/alert";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -212,6 +213,7 @@ export default function RoomPage() {
 	const [broadcastMessage, setBroadcastMessage] = useState("");
 	const [showMissingFormConfigAlert, setShowMissingFormConfigAlert] =
 		useState(false);
+	const [actionError, setActionError] = useState<string | null>(null);
 	// Server-authoritative session state: the dialog + countdown are derived
 	// from the interviewer row so a refresh/navigation restores the session.
 	const status = data.interviewer?.status ?? "idle";
@@ -236,6 +238,16 @@ export default function RoomPage() {
 	);
 	const isTimeout = isInterviewActive && timeLeft <= 0;
 	const isBreakDialogOpen = isBreak;
+	const isSubmitting = fetcher.state !== "idle";
+
+	// Actions report invalid input as data (not a thrown Response), and the
+	// fetcher has no UI of its own, so surface it explicitly.
+	useEffect(() => {
+		const payload = fetcher.data;
+		if (typeof payload !== "object" || payload === null) return;
+		if (!("error" in payload) || typeof payload.error !== "string") return;
+		setActionError(payload.error);
+	}, [fetcher.data]);
 
 	// Keep the Google Form mounted; unmounting it can trigger its beforeunload handler.
 	useEffect(() => {
@@ -483,6 +495,7 @@ export default function RoomPage() {
 							variant="success"
 							className="font-bold"
 							type="button"
+							disabled={isSubmitting}
 						>
 							MULAI INTERVIEW
 						</Button>
@@ -492,7 +505,7 @@ export default function RoomPage() {
 							variant="default"
 							className="font-bold"
 							type="button"
-							disabled={isInterviewActive}
+							disabled={isInterviewActive || isSubmitting}
 						>
 							ISTIRAHAT DULS
 						</Button>
@@ -502,6 +515,7 @@ export default function RoomPage() {
 							variant="outline"
 							form="quit"
 							type="submit"
+							disabled={isSubmitting}
 						>
 							INI SAATNYA (PULANG)
 						</Button>
@@ -551,6 +565,7 @@ export default function RoomPage() {
 									onClick={handleCloseDialog}
 									variant="destructive"
 									size="sm"
+									disabled={isSubmitting}
 								>
 									Done
 								</Button>
@@ -600,7 +615,11 @@ export default function RoomPage() {
 
 					<Dino />
 
-					<Button variant="success" onClick={handleBreakFinished}>
+					<Button
+						variant="success"
+						onClick={handleBreakFinished}
+						disabled={isSubmitting}
+					>
 						SELESAI
 					</Button>
 				</DialogContent>
@@ -686,6 +705,14 @@ export default function RoomPage() {
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
+
+			{actionError !== null && (
+				<Alert
+					message={actionError}
+					variant="error"
+					onClose={() => setActionError(null)}
+				/>
+			)}
 
 			<Notification
 				open={showBroadcastAlert}

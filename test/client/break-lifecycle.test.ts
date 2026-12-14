@@ -97,7 +97,7 @@ describe("break wiring on the interviewer console", () => {
 	it("does not gate the break button on a client-side countdown", () => {
 		// Arrange + Act + Assert
 		expect(source).not.toContain("breakTime === 0");
-		expect(source).toContain("disabled={isInterviewActive}");
+		expect(source).toContain("disabled={isInterviewActive");
 	});
 
 	it("only auto-resets a break that has a real server anchor", () => {
