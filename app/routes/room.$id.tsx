@@ -53,7 +53,7 @@ import {
 } from "~/lib/utils";
 
 // const TIME = 20 * 60;
-const TIME: number = 15 * 60; // change to 15 minutes instead of 20
+export const TIME: number = 15 * 60; // change to 15 minutes instead of 20
 export const BREAK_TIME = 2 * 60;
 
 export interface ConnectionView {
@@ -139,10 +139,16 @@ export function startTicker(onTick: () => void, intervalMs = 1000): () => void {
 	return () => clearInterval(interval);
 }
 
-function computeTimeLeft(startedAt: number | null): number {
+// Recomputes from the anchor on every tick. Decrementing a counter drops the
+// ticks a throttled or sleeping tab never receives, which made the console
+// disagree with the monitoring board (which recomputes from the same anchor).
+export function computeTimeLeft(
+	startedAt: number | null,
+	now: number = Date.now(),
+): number {
 	return startedAt === null
 		? TIME
-		: TIME - Math.floor((Date.now() - startedAt) / 1000);
+		: TIME - Math.floor((now - startedAt) / 1000);
 }
 
 // Break time is server-anchored like the interview timer, so a refresh (or a
@@ -274,8 +280,8 @@ export default function RoomPage() {
 	// Tick the countdown while the interview is active.
 	useEffect(() => {
 		if (!isInterviewActive) return;
-		return startTicker(() => setTimeLeft((prev) => prev - 1));
-	}, [isInterviewActive]);
+		return startTicker(() => setTimeLeft(computeTimeLeft(startedAt)));
+	}, [isInterviewActive, startedAt]);
 
 	// Fire the "time's up" alert once, even if the page reloaded past zero.
 	useEffect(() => {
